@@ -9,6 +9,8 @@ import { type ProxyRequestBody } from "@/runtime/types"
 export interface ServerHandlerConfig {
   /** Map of provider → API key (supports single key or array / comma-separated keys). */
   keys: Partial<Record<API_PROVIDER, string | string[]>>
+  /** Optional map of provider → custom base URL (for OpenAI-compatible APIs). */
+  baseUrls?: Partial<Record<API_PROVIDER, string>>
   /**
    * Optional allowlist of target languages.
    * If set, requests to languages not in this list will be rejected with 400.
@@ -16,12 +18,18 @@ export interface ServerHandlerConfig {
   allowedLocales?: string[]
 }
 
-const instantiateProvider = (provider: API_PROVIDER, model: string, apiKey: string | string[]) => {
+const instantiateProvider = (
+  provider: API_PROVIDER,
+  model: string,
+  apiKey: string | string[],
+  baseUrl?: string
+) => {
   switch (provider) {
     case API_PROVIDER.GEMINI:
       return new GeminiProvider(apiKey, model)
     case API_PROVIDER.OPENAI:
-      return new OpenAIProvider(apiKey, model)
+    case API_PROVIDER.OPENAI_COMPATIBLE:
+      return new OpenAIProvider(apiKey, model, baseUrl)
     case API_PROVIDER.ANTHROPIC:
       return new AnthropicProvider(apiKey, model)
   }
@@ -102,7 +110,12 @@ export const createTranslateHandler = (
     }
 
     try {
-      const providerInstance = instantiateProvider(provider as API_PROVIDER, model, apiKey)
+      const providerInstance = instantiateProvider(
+        provider as API_PROVIDER,
+        model,
+        apiKey,
+        config.baseUrls?.[provider as API_PROVIDER]
+      )
       const translations: TranslationBatch = await providerInstance.translateBatch(
         batch,
         targetLang

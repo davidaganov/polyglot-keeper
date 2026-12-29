@@ -21,6 +21,7 @@ export const generateConfigFile = (config: UserConfig): string => {
       localesDir: config.json.localesDir
     }
 
+    if (config.json.baseUrl) jsonSection.baseUrl = config.json.baseUrl
     if (config.json.trackChanges && config.json.trackChanges !== TRACK_CHANGES.OFF) {
       jsonSection.trackChanges = config.json.trackChanges
     }
@@ -46,6 +47,7 @@ export const generateConfigFile = (config: UserConfig): string => {
 
     if (config.markdown.provider) mdSection.provider = config.markdown.provider
     if (config.markdown.model) mdSection.model = config.markdown.model
+    if (config.markdown.baseUrl) mdSection.baseUrl = config.markdown.baseUrl
     if (config.markdown.envVarName) mdSection.envVarName = config.markdown.envVarName
 
     if (typeof config.markdown.batchSize === "number") {

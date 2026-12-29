@@ -1,6 +1,10 @@
 import { TranslationProvider } from "@/interfaces"
 
-type ProviderConstructor = new (apiKey: string | string[], model: string) => TranslationProvider
+type ProviderConstructor = new (
+  apiKey: string | string[],
+  model: string,
+  baseUrl?: string
+) => TranslationProvider
 
 const providers = new Map<string, ProviderConstructor>()
 
@@ -11,7 +15,8 @@ export const registerProvider = (name: string, providerClass: ProviderConstructo
 export const getProvider = (
   name: string,
   apiKey: string | string[],
-  model: string
+  model: string,
+  baseUrl?: string
 ): TranslationProvider => {
   const ProviderClass = providers.get(name)
   if (!ProviderClass) {
@@ -19,5 +24,5 @@ export const getProvider = (
       `Provider ${name} not found. Available providers: ${Array.from(providers.keys()).join(", ")}`
     )
   }
-  return new ProviderClass(apiKey, model)
+  return new ProviderClass(apiKey, model, baseUrl)
 }

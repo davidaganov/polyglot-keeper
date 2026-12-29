@@ -21,7 +21,8 @@ const createProvider = (config: RuntimeConfig) => {
     case API_PROVIDER.GEMINI:
       return new GeminiProvider(config.apiKey!, model)
     case API_PROVIDER.OPENAI:
-      return new OpenAIProvider(config.apiKey!, model)
+    case API_PROVIDER.OPENAI_COMPATIBLE:
+      return new OpenAIProvider(config.apiKey!, model, config.baseUrl)
     case API_PROVIDER.ANTHROPIC:
       return new AnthropicProvider(config.apiKey!, model)
   }
@@ -30,9 +31,10 @@ const createProvider = (config: RuntimeConfig) => {
 const getDefaultModel = (provider: API_PROVIDER): string => {
   switch (provider) {
     case API_PROVIDER.OPENAI:
+    case API_PROVIDER.OPENAI_COMPATIBLE:
       return "gpt-4o-mini"
     case API_PROVIDER.ANTHROPIC:
-      return "claude-haiku-20240307"
+      return "claude-sonnet-4-5"
     case API_PROVIDER.GEMINI:
     default:
       return "gemini-flash-latest"

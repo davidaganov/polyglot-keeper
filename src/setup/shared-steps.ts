@@ -5,7 +5,7 @@ import {
   openaiModelOptions,
   anthropicModelOptions
 } from "@/providers"
-import { selectOne } from "@/setup/ui"
+import { selectOne, askText } from "@/setup/ui"
 
 /**
  * Gets available model options for a provider.
@@ -47,9 +47,25 @@ export const askProvider = async (): Promise<API_PROVIDER | null> => {
         value: API_PROVIDER.ANTHROPIC,
         label: "Anthropic Claude",
         hint: "Excellent for nuanced translations"
+      },
+      {
+        value: API_PROVIDER.OPENAI_COMPATIBLE,
+        label: "OpenAI-compatible (custom URL)",
+        hint: "OpenRouter, DeepSeek, Groq, Ollama, vLLM, or any proxy"
       }
     ] as const,
     0
+  )
+}
+
+/**
+ * Prompts user for an OpenAI-compatible API base URL.
+ * @returns Normalized base URL string or null if cancelled.
+ */
+export const askBaseUrl = async (): Promise<string | null> => {
+  return await askText(
+    "API base URL (e.g. https://openrouter.ai/api/v1 or http://localhost:11434/v1)",
+    "https://api.openai.com/v1"
   )
 }
 
@@ -59,6 +75,9 @@ export const askProvider = async (): Promise<API_PROVIDER | null> => {
  * @returns Selected model or null if cancelled.
  */
 export const askModel = async (provider: API_PROVIDER): Promise<string | null> => {
+  if (provider === API_PROVIDER.OPENAI_COMPATIBLE) {
+    return await askText("Model identifier", "gpt-4o-mini")
+  }
   const modelOptions = getModelOptions(provider)
   return await selectOne<string>("Choose the AI model", modelOptions, 0)
 }

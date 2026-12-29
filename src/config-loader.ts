@@ -48,7 +48,7 @@ export const loadConfig = async (rootDir: string): Promise<UserConfig | null> =>
     return JSON.parse(content)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    throw new Error(`Failed to load config from ${configPath}: ${message}`)
+    throw new Error(`Failed to load config from ${configPath}: ${message}`, { cause: error })
   }
 }
 

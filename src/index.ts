@@ -1,7 +1,13 @@
 import path from "node:path"
 import dotenv from "dotenv"
 import { runSetupWizard } from "@/setup"
-import { registerProvider, syncTranslations, syncMarkdownTranslations } from "@/core"
+import {
+  registerProvider,
+  syncTranslations,
+  syncMarkdownTranslations,
+  checkJsonTranslations,
+  checkMarkdownTranslations
+} from "@/core"
 import { loadConfig, mergeWithDefaults, findConfigFile } from "@/config-loader"
 import {
   GeminiProvider,
@@ -26,12 +32,14 @@ import {
 registerProvider(API_PROVIDER.GEMINI, GeminiProvider)
 registerProvider(API_PROVIDER.OPENAI, OpenAIProvider)
 registerProvider(API_PROVIDER.ANTHROPIC, AnthropicProvider)
+registerProvider(API_PROVIDER.OPENAI_COMPATIBLE, OpenAIProvider)
 
 export interface RunOptions {
   rootDir?: string
   setup?: boolean
   force?: boolean
   md?: boolean
+  check?: boolean
 }
 
 export { API_PROVIDER, TRACK_CHANGES, LOCALE_FORMAT } from "@/interfaces"
@@ -46,6 +54,7 @@ export type {
 const getDefaultModel = (provider: API_PROVIDER): string => {
   switch (provider) {
     case API_PROVIDER.OPENAI:
+    case API_PROVIDER.OPENAI_COMPATIBLE:
       return openaiDefaultModel
     case API_PROVIDER.ANTHROPIC:
       return anthropicDefaultModel
@@ -82,6 +91,7 @@ const buildJsonSyncConfig = (
     defaultLanguage,
     provider: jsonConfig.provider!,
     model: jsonConfig.model || getDefaultModel(jsonConfig.provider!),
+    baseUrl: jsonConfig.baseUrl,
     localeFormat: jsonConfig.localeFormat,
     locales: jsonConfig.locales,
     defaultLocale: jsonConfig.defaultLocale,
@@ -109,6 +119,7 @@ const buildMarkdownSyncConfig = (
     locales: markdownConfig.locales,
     provider: markdownConfig.provider!,
     model: markdownConfig.model || getDefaultModel(markdownConfig.provider!),
+    baseUrl: markdownConfig.baseUrl,
     trackChanges: markdownConfig.trackChanges ?? TRACK_CHANGES.OFF,
     forceRetranslate,
     batchDelay: markdownConfig.batchDelay ?? 2000,
@@ -162,6 +173,75 @@ export const run = async (options: RunOptions = {}): Promise<void> => {
       `❌ Invalid or deprecated config: missing "${modeName}" section in polyglot.config.json. Please run \`npx polyglot-keeper init\` again.`
     )
     process.exit(1)
+  }
+
+  if (options.check) {
+    try {
+      if (isMarkdownMode) {
+        const mdConfig = modeConfig as MarkdownConfig
+        const result = await checkMarkdownTranslations({
+          rootDir,
+          contentDir: mdConfig.contentDir,
+          defaultLocale: mdConfig.defaultLocale,
+          locales: mdConfig.locales,
+          exclude: mdConfig.exclude
+        })
+
+        if (result.ok) {
+          console.log("✅ All markdown translations are up to date.")
+          return
+        }
+
+        for (const issue of result.issues) {
+          console.error(
+            `❌ [${issue.locale}] Missing ${issue.missingFiles.length} markdown file(s): ${issue.missingFiles.join(", ")}`
+          )
+        }
+        process.exit(1)
+      }
+
+      const jsonConfig = modeConfig as JsonConfig
+      const langDir = path.resolve(rootDir, jsonConfig.localesDir)
+      const result = await checkJsonTranslations({
+        langDir,
+        primaryLocaleFile: path.join(
+          langDir,
+          getLocaleFileName(jsonConfig.defaultLocale, jsonConfig.localeFormat)
+        ),
+        defaultLanguage: jsonConfig.defaultLocale,
+        localeFormat: jsonConfig.localeFormat,
+        locales: jsonConfig.locales
+      })
+
+      if (result.ok) {
+        console.log("✅ All JSON translations are synchronized.")
+        return
+      }
+
+      for (const issue of result.issues) {
+        if (issue.fileMissing) {
+          console.error(
+            `❌ [${issue.locale}] Locale file is missing (${issue.missingKeys.length} keys missing)`
+          )
+          continue
+        }
+        if (issue.missingKeys.length > 0) {
+          console.error(
+            `❌ [${issue.locale}] Missing ${issue.missingKeys.length} key(s): ${issue.missingKeys.join(", ")}`
+          )
+        }
+        if (issue.extraKeys.length > 0) {
+          console.error(
+            `⚠️  [${issue.locale}] Extra ${issue.extraKeys.length} key(s): ${issue.extraKeys.join(", ")}`
+          )
+        }
+      }
+      process.exit(1)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.error("🚨 Fatal error:", message)
+      process.exit(1)
+    }
   }
 
   if (!modeConfig.provider || !modeConfig.model || !modeConfig.envVarName) {

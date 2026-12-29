@@ -41,4 +41,42 @@ describe("OpenAIProvider", () => {
       })
     )
   })
+
+  it("should support custom OpenAI-compatible baseUrl", async () => {
+    const customProvider = new OpenAIProvider(
+      apiKey,
+      "deepseek-chat",
+      "https://api.deepseek.com/v1/"
+    )
+    const mockResponse = {
+      choices: [{ message: { content: JSON.stringify({ hello: "hola" }) } }]
+    }
+
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify(mockResponse),
+      json: async () => mockResponse
+    } as Response)
+
+    expect(customProvider.name).toBe("OpenAI-compatible")
+    await customProvider.translateBatch({ hello: "hello" }, "es")
+
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.deepseek.com/v1/chat/completions",
+      expect.objectContaining({ method: "POST" })
+    )
+  })
+
+  it("should keep explicit /chat/completions endpoint and reject invalid URLs", () => {
+    const explicit = new OpenAIProvider(
+      apiKey,
+      "local-model",
+      "http://localhost:11434/v1/chat/completions"
+    )
+    expect(explicit.name).toBe("OpenAI-compatible")
+    expect(() => new OpenAIProvider(apiKey, "m", "not-a-url")).toThrow(/Invalid OpenAI-compatible/)
+    expect(() => new OpenAIProvider(apiKey, "m", "ftp://example.com/v1")).toThrow(
+      /Unsupported baseUrl protocol/
+    )
+  })
 })
