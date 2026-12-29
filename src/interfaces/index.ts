@@ -6,7 +6,8 @@ export enum LOCALE_FORMAT {
 export enum API_PROVIDER {
   GEMINI = "gemini",
   OPENAI = "openai",
-  ANTHROPIC = "anthropic"
+  ANTHROPIC = "anthropic",
+  OPENAI_COMPATIBLE = "openai-compatible"
 }
 
 export enum TRACK_CHANGES {
@@ -33,6 +34,7 @@ export interface SyncConfig {
   defaultLanguage: string
   model: string
   provider: API_PROVIDER
+  baseUrl?: string
   localeFormat: LOCALE_FORMAT
   locales: string[]
   defaultLocale: string
@@ -55,6 +57,7 @@ export interface MarkdownSyncConfig {
   locales: string[]
   provider: API_PROVIDER
   model: string
+  baseUrl?: string
   trackChanges: TRACK_CHANGES
   forceRetranslate: boolean
   batchDelay: number
@@ -84,6 +87,7 @@ export interface JsonConfig {
   localesDir: string
   provider?: API_PROVIDER
   model?: string
+  baseUrl?: string
   envVarName?: string
   trackChanges?: TRACK_CHANGES
   batchSize?: number
@@ -99,6 +103,7 @@ export interface MarkdownConfig {
   trackChanges?: TRACK_CHANGES
   provider?: API_PROVIDER
   model?: string
+  baseUrl?: string
   envVarName?: string
   batchSize?: number
   batchDelay?: number

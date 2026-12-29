@@ -124,7 +124,8 @@ export const startServeServer = async (options: ServeOptions): Promise<http.Serv
 
     switch (providerKey) {
       case "openai":
-        return new OpenAIProvider(apiKey, model)
+      case "openai-compatible":
+        return new OpenAIProvider(apiKey, model, jsonConfig.baseUrl)
       case "anthropic":
         return new AnthropicProvider(apiKey, model)
       default:

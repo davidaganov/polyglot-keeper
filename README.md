@@ -19,7 +19,8 @@ Works with any framework and any i18n library. No vendor lock-in.
 
 ## ✨ Features
 
-- **AI Translation** — Gemini, OpenAI, or Anthropic. Your choice.
+- **AI Translation** — Gemini, OpenAI, Anthropic, or any OpenAI-compatible API (`baseUrl`). Your choice.
+- **CI/CD Check Mode** — `npx polyglot-keeper --check` verifies locale sync with zero API calls and exits with code `1` on drift.
 - **Runtime API** — Translate strings, arrays, and nested objects at runtime in any environment.
 - **Proxy Mode** — Keep your API key server-side. Browser clients translate via your own endpoint with zero configuration overhead.
 - **LRU Cache** — Repeated translations are instant and free (no extra API calls).
@@ -59,9 +60,39 @@ POLYGLOT_API_KEY=key_1,key_2,key_3
 ### 4. Sync
 
 ```bash
-npx polyglot-keeper sync        # JSON locale files
-npx polyglot-keeper sync --md   # Markdown files
+npx polyglot-keeper sync          # JSON locale files
+npx polyglot-keeper sync --md     # Markdown files
+npx polyglot-keeper --check       # CI gate: verify JSON sync without calling AI
+npx polyglot-keeper --check --md  # CI gate: verify Markdown sync without calling AI
 ```
+
+### CI/CD Integration
+
+Use `--check` in pull requests or release pipelines to block deploys when translations are missing or out of sync (no API key required):
+
+```yaml
+- name: Verify translations
+  run: npx polyglot-keeper --check
+```
+
+For automated translation jobs (with secrets), set `trackChanges` to `"off"` or `"on"` (avoid interactive `"carefully"` in non-TTY environments).
+
+### Custom OpenAI-compatible Provider
+
+Choose **OpenAI-compatible (custom URL)** in `npx polyglot-keeper init`, or configure `provider: "openai-compatible"` with `baseUrl` in `polyglot.config.json`:
+
+```json
+{
+  "json": {
+    "provider": "openai-compatible",
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "model": "openai/gpt-4o-mini",
+    "envVarName": "POLYGLOT_API_KEY"
+  }
+}
+```
+
+Works with OpenRouter, DeepSeek, Groq, Ollama, vLLM, and any `/chat/completions`-compatible proxy.
 
 ---
 

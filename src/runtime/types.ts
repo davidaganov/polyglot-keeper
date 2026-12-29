@@ -13,6 +13,8 @@ export type TranslatableInput = string | string[] | Record<string, unknown>
 export interface RuntimeConfig {
   provider: API_PROVIDER
   model?: string
+  /** Optional base URL for OpenAI-compatible APIs (Direct Mode). */
+  baseUrl?: string
   /** Direct Mode: AI provider API key or multiple keys. Keep out of browser bundles. */
   apiKey?: string | string[]
   /** Proxy Mode: URL of your own server endpoint that forwards to the AI API. */

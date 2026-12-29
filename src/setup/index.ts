@@ -36,7 +36,7 @@ export const runSetupWizard = async (rootDir: string): Promise<UserConfig> => {
   const needsMd = mode === "markdown" || mode === "both"
 
   const configPath = path.join(rootDir, "polyglot.config.json")
-  let existingConfig: UserConfig | null = null
+  let existingConfig: UserConfig | null
   try {
     const raw = await fs.readFile(configPath, "utf-8")
     existingConfig = JSON.parse(raw) as UserConfig

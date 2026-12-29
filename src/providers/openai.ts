@@ -14,29 +14,50 @@ export const openaiModelOptions = [
   { value: "gpt-4.1", label: "GPT-4.1", hint: "Higher quality" }
 ] as const
 
+const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+
+const resolveChatCompletionsUrl = (baseUrl?: string): string => {
+  const raw = (baseUrl || DEFAULT_OPENAI_BASE_URL).trim().replace(/\/+$/, "")
+  let parsed: URL
+  try {
+    parsed = new URL(raw)
+  } catch {
+    throw new Error(`Invalid OpenAI-compatible baseUrl: "${baseUrl}"`)
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Unsupported baseUrl protocol "${parsed.protocol}". Use http or https.`)
+  }
+  return raw.endsWith("/chat/completions") ? raw : `${raw}/chat/completions`
+}
+
 /**
  * OpenAI translation provider implementation.
- * Uses OpenAI API for batch translations.
+ * Uses OpenAI (or any OpenAI-compatible) chat completions API for batch translations.
  * Supports multiple API keys with automatic failover on rate limits (429) and high load (503).
  */
 export class OpenAIProvider implements TranslationProvider {
   /**
    * Provider name.
    */
-  name = "OpenAI"
+  name: string
 
   private rotator: KeyRotator
+  private endpointUrl: string
 
   /**
    * Creates a new instance of OpenAIProvider.
    * @param apiKey OpenAI API key or multiple keys.
-   * @param model OpenAI model to use for translations.
+   * @param model Model identifier to use for translations.
+   * @param baseUrl Optional OpenAI-compatible API base URL (defaults to OpenAI).
    */
   constructor(
     apiKey: string | string[],
-    private model: string
+    private model: string,
+    baseUrl?: string
   ) {
     this.rotator = new KeyRotator(apiKey)
+    this.endpointUrl = resolveChatCompletionsUrl(baseUrl)
+    this.name = baseUrl ? "OpenAI-compatible" : "OpenAI"
   }
 
   /**
@@ -57,7 +78,7 @@ export class OpenAIProvider implements TranslationProvider {
     const prompt = buildTranslationPrompt(batch, targetLang)
 
     return this.rotator.executeWithRetry(async (key) => {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      const response = await fetch(this.endpointUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,7 +100,7 @@ export class OpenAIProvider implements TranslationProvider {
 
       if (!response.ok) {
         const errorText = await response.text()
-        throw new Error(formatApiError("OpenAI", response.status, errorText))
+        throw new Error(formatApiError(this.name, response.status, errorText))
       }
 
       const data = await response.json()

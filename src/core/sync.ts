@@ -468,7 +468,7 @@ export const syncTranslations = async (config: SyncConfig): Promise<TranslationS
   }
 
   // Initialize provider
-  const provider = getProvider(config.provider, config.apiKey, config.model)
+  const provider = getProvider(config.provider, config.apiKey, config.model, config.baseUrl)
   console.log(`🤖 Using provider: ${provider.name} (model: ${config.model})`)
 
   const results: TranslationStats[] = []

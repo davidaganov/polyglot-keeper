@@ -1,6 +1,6 @@
 import { API_PROVIDER, TRACK_CHANGES, type MarkdownConfig } from "@/interfaces"
 import { section, selectOne, askText, parseCommaSeparated, exitWithError } from "@/setup/ui"
-import { askProvider, askModel } from "@/setup/shared-steps"
+import { askProvider, askModel, askBaseUrl } from "@/setup/shared-steps"
 import { c, icon } from "@/utils/styles"
 
 /**
@@ -23,6 +23,7 @@ export const setupMdSection = async (
 ): Promise<MarkdownConfig | null> => {
   let mdProvider: API_PROVIDER | undefined
   let mdModel: string | undefined
+  let mdBaseUrl: string | undefined
 
   if (isBothMode && mainProvider && mainModel) {
     section("AI Provider")
@@ -47,6 +48,13 @@ export const setupMdSection = async (
       if (!provider) return null
       mdProvider = provider
 
+      if (provider === API_PROVIDER.OPENAI_COMPATIBLE) {
+        section("Base URL")
+        const enteredUrl = await askBaseUrl()
+        if (!enteredUrl) return null
+        mdBaseUrl = enteredUrl
+      }
+
       section("Model")
 
       const model = await askModel(provider)
@@ -62,6 +70,13 @@ export const setupMdSection = async (
     const provider = await askProvider()
     if (!provider) return null
     mdProvider = provider
+
+    if (provider === API_PROVIDER.OPENAI_COMPATIBLE) {
+      section("Base URL")
+      const enteredUrl = await askBaseUrl()
+      if (!enteredUrl) return null
+      mdBaseUrl = enteredUrl
+    }
 
     section("Model")
 
@@ -151,6 +166,7 @@ export const setupMdSection = async (
 
   result.provider = mdProvider
   result.model = mdModel
+  if (mdBaseUrl) result.baseUrl = mdBaseUrl
 
   return result
 }

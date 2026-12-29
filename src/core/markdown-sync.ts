@@ -172,7 +172,7 @@ export const syncMarkdownTranslations = async (config: MarkdownSyncConfig): Prom
   console.log("🌍 Markdown Translation Synchronization Tool")
   console.log("━".repeat(50))
 
-  const provider = getProvider(config.provider, config.apiKey, config.model)
+  const provider = getProvider(config.provider, config.apiKey, config.model, config.baseUrl)
   const sourceDir = path.resolve(config.rootDir, config.contentDir, config.defaultLocale)
   const excludeMatcher = createExcludeMatcher(config.exclude ?? [])
 

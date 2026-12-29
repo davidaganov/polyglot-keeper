@@ -1,6 +1,6 @@
-import { LOCALE_FORMAT, TRACK_CHANGES, type JsonConfig } from "@/interfaces"
+import { API_PROVIDER, LOCALE_FORMAT, TRACK_CHANGES, type JsonConfig } from "@/interfaces"
 import { section, selectOne, askText, parseLocalesInput, exitWithError } from "@/setup/ui"
-import { askProvider, askModel } from "@/setup/shared-steps"
+import { askProvider, askModel, askBaseUrl } from "@/setup/shared-steps"
 import { c, icon } from "@/utils/styles"
 
 /**
@@ -12,6 +12,14 @@ export const setupJsonSection = async (): Promise<JsonConfig | null> => {
 
   const provider = await askProvider()
   if (!provider) return null
+
+  let baseUrl: string | undefined
+  if (provider === API_PROVIDER.OPENAI_COMPATIBLE) {
+    section("Base URL")
+    const enteredUrl = await askBaseUrl()
+    if (!enteredUrl) return null
+    baseUrl = enteredUrl
+  }
 
   section("Model")
 
@@ -99,6 +107,7 @@ export const setupJsonSection = async (): Promise<JsonConfig | null> => {
   return {
     provider,
     model,
+    ...(baseUrl ? { baseUrl } : {}),
     envVarName,
     localeFormat,
     locales,

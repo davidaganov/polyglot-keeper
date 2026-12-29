@@ -19,7 +19,8 @@ if (args.includes("serve")) {
   const setup = args.includes("--setup") || args.includes("init")
   const force = args.includes("--force")
   const md = args.includes("--md")
-  run({ rootDir, setup, force, md }).catch((err) => {
+  const check = args.includes("--check")
+  run({ rootDir, setup, force, md, check }).catch((err) => {
     console.error("🚨 Fatal error:", err)
     process.exit(1)
   })
